@@ -134,6 +134,9 @@
 "Running" = "运行中";
 "Safety Prompt" = "安全提示词";
 "Same as macOS" = "跟随 macOS";
+"Settings" = "设置";
+"Settings: language, keep-awake, lock server" = "设置：语言、保持唤醒、锁服务";
+"Settings…" = "设置…";
 "Setup" = "设置";
 "Show All" = "全部显示";
 "Show Original in Finder" = "在访达中显示原文件";

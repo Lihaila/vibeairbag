@@ -228,6 +228,9 @@ T = {
     "Hook: %@": ("钩子：%@", "フック：%@", "훅: %@"),
 
     # Settings
+    "Settings": ("设置", "設定", "설정"),
+    "Settings…": ("设置…", "設定…", "설정…"),
+    "Settings: language, keep-awake, lock server": ("设置：语言、保持唤醒、锁服务", "設定：言語、スリープ防止、ロックサーバー", "설정: 언어, 깨어 있음, 잠금 서버"),
     "General": ("通用", "一般", "일반"),
     "Language": ("语言", "言語", "언어"),
     "Same as macOS": ("跟随 macOS", "macOS と同じ", "macOS와 같게"),

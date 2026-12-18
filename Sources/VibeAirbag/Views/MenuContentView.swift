@@ -102,6 +102,11 @@ struct MenuContentView: View {
             .buttonStyle(.borderless)
             .font(.caption)
             Text("·").foregroundStyle(.tertiary).font(.caption)
+            SettingsLink { Text("Settings…") }
+                .buttonStyle(.borderless)
+                .font(.caption)
+                .simultaneousGesture(TapGesture().onEnded { NSApp.activate(ignoringOtherApps: true) })
+            Text("·").foregroundStyle(.tertiary).font(.caption)
             Button("Quit") { NSApp.terminate(nil) }
                 .buttonStyle(.borderless)
                 .font(.caption)

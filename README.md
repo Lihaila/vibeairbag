@@ -76,7 +76,7 @@ Each switch backs up the config first, merges only VibeAirbag's entries and remo
 
 ### Speaks your language
 
-English, 简体中文, 日本語 and 한국어. It follows macOS, or you can pick a language in Settings (⌘,).
+English, 简体中文, 日本語 and 한국어. It follows macOS, or you can pick a language in Settings (the gear button in the toolbar, or ⌘,).
 
 <table>
   <tr>

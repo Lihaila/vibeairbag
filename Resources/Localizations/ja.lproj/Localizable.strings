@@ -134,6 +134,9 @@
 "Running" = "実行中";
 "Safety Prompt" = "Safety Prompt";
 "Same as macOS" = "macOS と同じ";
+"Settings" = "設定";
+"Settings: language, keep-awake, lock server" = "設定：言語、スリープ防止、ロックサーバー";
+"Settings…" = "設定…";
 "Setup" = "セットアップ";
 "Show All" = "すべて表示";
 "Show Original in Finder" = "元のファイルを Finder で表示";

@@ -154,6 +154,7 @@ extension Notification.Name {
 /// reopen. The menu bar label is the one view that always exists, so it carries openWindow.
 private struct OpenDashboardAtLaunch: ViewModifier {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     @State private var done = false
 
     func body(content: Content) -> some View {
@@ -162,6 +163,11 @@ private struct OpenDashboardAtLaunch: ViewModifier {
                 guard !done else { return }
                 done = true
                 if !CommandLine.arguments.contains("--background") { open() }
+                if CommandLine.arguments.contains("--settings") {   // also used for screenshots
+                    try? await Task.sleep(for: .milliseconds(600))
+                    openSettings()
+                    NSApp.activate(ignoringOtherApps: true)
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .openMainWindow)) { _ in open() }
     }

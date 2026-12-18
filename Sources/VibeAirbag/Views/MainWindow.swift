@@ -110,6 +110,10 @@ private struct MainToolbar: ToolbarContent {
             StatusCapsule()
         }
         ToolbarItemGroup(placement: .primaryAction) {
+            SettingsLink {
+                Label("Settings", systemImage: "gearshape")
+            }
+            .help("Settings: language, keep-awake, lock server")
             if model.engine.isTripped {
                 Button {
                     model.resetAirbag()

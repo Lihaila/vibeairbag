@@ -134,6 +134,9 @@
 "Running" = "실행 중";
 "Safety Prompt" = "Safety Prompt";
 "Same as macOS" = "macOS와 같게";
+"Settings" = "설정";
+"Settings: language, keep-awake, lock server" = "설정: 언어, 깨어 있음, 잠금 서버";
+"Settings…" = "설정…";
 "Setup" = "설정";
 "Show All" = "모두 보기";
 "Show Original in Finder" = "Finder에서 원본 보기";

@@ -57,7 +57,7 @@ struct LaunchOptions: Sendable {
 }
 
 enum Airbag {
-    static let version = "1.1.0"
+    static let version = "1.1.1"
     /// Default and maximum time an /acquire request may wait in the queue.
     static let defaultWait: TimeInterval = 90
     static let maxWait: TimeInterval = 600
