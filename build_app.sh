@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 APP_NAME="VibeAirbag"
 BUNDLE_ID="${BUNDLE_ID:-com.lihaila.vibeairbag}"
 SIGN_ID="${SIGN_ID:--}"
-VERSION="1.0.0"
+VERSION="$(grep -o 'static let version = "[^"]*"' Sources/VibeAirbag/Config.swift | cut -d'"' -f2)"
 BUILD_NUMBER="$(date +%Y%m%d%H%M)"
 
 ARCH_FLAGS=()

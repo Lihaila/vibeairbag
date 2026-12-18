@@ -8,10 +8,14 @@ enum PopoverTab: String, CaseIterable, Identifiable {
 
 struct MenuContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
     @State private var tab: PopoverTab
+    /// true in the resizable dashboard window, false in the menu bar popover.
+    let inWindow: Bool
 
-    init(initialTab: PopoverTab = .monitor) {
+    init(initialTab: PopoverTab = .monitor, inWindow: Bool = false) {
         _tab = State(initialValue: initialTab)
+        self.inWindow = inWindow
     }
 
     var body: some View {
@@ -30,26 +34,27 @@ struct MenuContentView: View {
             ScrollView {
                 Group {
                     switch tab {
-                    case .monitor: MonitorTab()
+                    case .monitor: MonitorTab(activityLimit: inWindow ? 60 : 12)
                     case .rewind: RewindTab()
                     case .setup: SetupTab()
                     }
                 }
-                .padding(12)
+                .padding(inWindow ? 16 : 12)
             }
-            .frame(minHeight: 300, maxHeight: Self.maxScrollHeight)
+            .frame(minHeight: 300, maxHeight: inWindow ? .infinity : Self.maxScrollHeight)
 
             Divider()
             footer
         }
-        .frame(width: Self.width)
+        .frame(minWidth: Self.width, maxWidth: inWindow ? .infinity : Self.width,
+               minHeight: inWindow ? 520 : nil, maxHeight: inWindow ? .infinity : nil)
     }
 
     static let width: CGFloat = 440
     /// As tall as the screen allows (menu bar, header and footer subtracted), so nothing is cut off.
     static var maxScrollHeight: CGFloat {
         let visible = NSScreen.main?.visibleFrame.height ?? 900
-        return max(360, min(820, visible - 170))
+        return max(360, visible - 150)
     }
 
     private var header: some View {
@@ -63,6 +68,17 @@ struct MenuContentView: View {
             }
             Spacer()
             PortChip()
+            if !inWindow {
+                Button {
+                    openWindow(id: "main")
+                    NSApp.activate(ignoringOtherApps: true)
+                } label: {
+                    Image(systemName: "macwindow")
+                        .frame(width: 22, height: 22)
+                }
+                .buttonStyle(.borderless)
+                .help("Open the VibeAirbag window")
+            }
         }
         .padding(.horizontal, 12)
         .padding(.top, 12)
@@ -79,6 +95,13 @@ struct MenuContentView: View {
                 Text(msg).font(.caption2).foregroundStyle(.red).lineLimit(1)
             }
             Spacer()
+            Button("Open VibeAirbag") {
+                openWindow(id: "main")
+                NSApp.activate(ignoringOtherApps: true)
+            }
+            .buttonStyle(.borderless)
+            .font(.caption)
+            Text("·").foregroundStyle(.tertiary).font(.caption)
             Button("Quit") { NSApp.terminate(nil) }
                 .buttonStyle(.borderless)
                 .font(.caption)

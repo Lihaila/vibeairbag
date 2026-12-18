@@ -23,6 +23,10 @@ enum Entry {
         let model = AppModel(options: options)
         Entry.model = model
         model.start()
+        if CommandLine.arguments.contains("--demo") {
+            // Scripted agents and events for screenshots; use with --data-dir and --preferred-port.
+            Task { @MainActor in await UIRender.liveDemo(model) }
+        }
 
         if options.headless {
             Log.info("headless mode (no UI); data dir \(options.dataDir.path)")
@@ -72,6 +76,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
     }
 
+    /// Clicking the app in the Dock or Finder while it runs brings the window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { NotificationCenter.default.post(name: .openMainWindow, object: nil) }
+        return true
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { Entry.model?.shutdown() }
     }
@@ -81,13 +91,75 @@ struct VibeAirbagApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     private let model = Entry.model!
 
+    /// `--pane agents|locks|activity|rewind|integrations` picks the first pane shown.
+    static var launchPane: SidebarItem {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "--pane"), i + 1 < args.count else { return .overview }
+        return SidebarItem(rawValue: args[i + 1]) ?? .overview
+    }
+
     var body: some Scene {
         MenuBarExtra {
             MenuContentView()
                 .environment(model)
         } label: {
             StatusBarLabel(model: model)
+                .modifier(OpenDashboardAtLaunch())
         }
         .menuBarExtraStyle(.window)
+
+        // The full app: a resizable window with a sidebar. Opens at launch (unless --background)
+        // and from the popover, the Dock or Finder.
+        Window("VibeAirbag", id: "main") {
+            MainWindowView(initial: Self.launchPane)
+                .environment(model)
+        }
+        .defaultSize(width: 1080, height: 720)
+        .windowResizability(.contentMinSize)
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+            CommandMenu("Airbag") {
+                Button("Reset Airbag") { model.resetAirbag() }
+                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                    .disabled(!model.engine.isTripped)
+                Button("Copy Safety Prompt") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(Airbag.safetyPrompt, forType: .string)
+                }
+                Divider()
+                Button("Open Snapshots Folder") { NSWorkspace.shared.open(model.snapshots.directory) }
+            }
+        }
+
+        Settings {
+            SettingsView()
+                .environment(model)
+        }
+    }
+}
+
+extension Notification.Name {
+    static let openMainWindow = Notification.Name("VibeAirbagOpenMainWindow")
+}
+
+/// Opens the main window at launch (skipped with --background, e.g. for a login item) and on
+/// reopen. The menu bar label is the one view that always exists, so it carries openWindow.
+private struct OpenDashboardAtLaunch: ViewModifier {
+    @Environment(\.openWindow) private var openWindow
+    @State private var done = false
+
+    func body(content: Content) -> some View {
+        content
+            .task {
+                guard !done else { return }
+                done = true
+                if !CommandLine.arguments.contains("--background") { open() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openMainWindow)) { _ in open() }
+    }
+
+    private func open() {
+        openWindow(id: "main")
+        NSApp.activate(ignoringOtherApps: true)
     }
 }

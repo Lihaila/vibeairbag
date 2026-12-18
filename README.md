@@ -13,6 +13,8 @@ macOS 14+ · Apple silicon & Intel · signed & notarized · MIT
 
 <p align="center"><img src="docs/demo.gif" width="440" alt="VibeAirbag demo: two agents queue for one file, a tug-of-war trips the airbag, one click rewinds"></p>
 
+<p align="center"><img src="docs/window-overview.png" width="760" alt="VibeAirbag main window: Overview with a queued conflict, four agents and the live activity log"></p>
+
 ## Why
 
 Running two or three coding agents at once is great until they hit the same file. One agent's edit lands on top of the other's, and both carry on. Or two agents disagree, revert each other's change over and over, and burn tokens all afternoon. VibeAirbag sits in your menu bar and makes the agents take turns.
@@ -22,6 +24,7 @@ Running two or three coding agents at once is great until they hit the same file
 - **APFS snapshots + Rewind.** Every file is cloned with `clonefile(2)` (the call behind `cp -c`) before an agent touches it. That takes about 0 bytes and under a millisecond. One click restores any version, and the rewind itself is undoable.
 - **Panic buttons.** Pause (`SIGSTOP`), Resume or Kill any agent together with its child processes.
 - **Keep awake** while agents are running.
+- **A real Mac app.** A sidebar window (Overview, Agents, File Locks, Activity, Rewind, Integrations) with native tables, search, context menus, Settings (⌘,) and Dark Mode. Close it and VibeAirbag keeps watching from the menu bar.
 - **100% local.** No account, no telemetry, nothing leaves `127.0.0.1`.
 
 ## Supported agents
@@ -89,6 +92,9 @@ H=~/Library/Application\ Support/VibeAirbag/bin/vibe-airbag-hook.sh
 --port N / --preferred-port N                               --lock-ttl S       lock expiry (default 60)
 --data-dir PATH            alternative data root
 --integrate <claudeCode|qwenCode|qoder|devin|openCode|antigravity|cursor|windsurf|geminiCLI|codexCLI> on|off|status
+--background               start in the menu bar without opening the window
+--pane overview|agents|locks|activity|rewind|integrations    first pane shown
+--demo                     demo agents and events (use with --data-dir and --preferred-port)
 --render-ui DIR / --render-demo OUT.gif                     screenshots and the demo above
 ```
 

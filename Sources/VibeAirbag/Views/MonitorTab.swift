@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MonitorTab: View {
     @Environment(AppModel.self) private var model
+    var activityLimit = 12
 
     var body: some View {
         @Bindable var model = model
@@ -50,7 +51,7 @@ struct MonitorTab: View {
                 }
             }
 
-            ActivityFeed()
+            ActivityFeed(limit: activityLimit)
         }
     }
 }
@@ -280,6 +281,7 @@ struct QueueRow: View {
 /// Terminal-style live log, newest first.
 struct ActivityFeed: View {
     @Environment(AppModel.self) private var model
+    var limit = 12
     @State private var copied = false
     private static let time: DateFormatter = {
         let f = DateFormatter()
@@ -312,7 +314,7 @@ struct ActivityFeed: View {
                     Text("$ waiting for agents…")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(model.activity.events.prefix(12)) { event in
+                    ForEach(model.activity.events.prefix(limit)) { event in
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(Self.time.string(from: event.at)).foregroundStyle(.tertiary)
                             Text(event.kind.rawValue)

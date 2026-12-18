@@ -283,6 +283,7 @@ final class ProcessMonitor {
     func refresh() async {
         if frozen { return }
         let found = await Task.detached(priority: .utility) { ProcessScanner.scanAgents().agents }.value
+        if frozen { return }   // demo agents were set while this scan ran
         lastScan = Date()
         if found != agents {
             agents = found

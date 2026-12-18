@@ -207,7 +207,7 @@ final class AirbagEngine {
         tripKind = verdict.kind
         tripReason = verdict.reason
         Log.info("TRIPPED \(verdict.reason)")
-        onEvent?(.trip, "\(verdict.kind)", path, verdict.reason)
+        onEvent?(.trip, "airbag", path, verdict.reason)
         // Everyone still queued is told to stop as well.
         let pending = waiters.values.flatMap { $0 }
         waiters.removeAll()

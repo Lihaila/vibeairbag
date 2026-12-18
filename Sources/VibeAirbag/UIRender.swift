@@ -76,6 +76,24 @@ enum UIRender {
         }
     }
 
+    /// Live demo inside the running app: demo agents, a tug-of-war that trips and is reset,
+    /// then one agent holding a file while another waits.
+    static func liveDemo(_ model: AppModel) async {
+        let p = makeDemoProject(model, root: URL(fileURLWithPath: "/tmp/vibeairbag-live-demo"))
+        try? await Task.sleep(for: .seconds(1))
+        await Script.tugOfWar(model, p)
+        try? await Task.sleep(for: .milliseconds(400))
+        model.resetAirbag()
+        _ = await model.handle(Script.req("acquire", agent: "claude-code:7f3a", file: p.cart), ConnectionContext())
+        try? Data("// checkout v2\n".utf8).write(to: URL(fileURLWithPath: p.cart))
+        Task { _ = await model.handle(Script.req("acquire", agent: "qwen-code:5ad7", file: p.cart), ConnectionContext()) }
+        if CommandLine.arguments.contains("--demo-tripped") {
+            try? await Task.sleep(for: .milliseconds(300))
+            _ = await model.handle(Script.req("release", agent: "claude-code:7f3a", file: p.cart), ConnectionContext())
+            await Script.tugOfWar(model, p)
+        }
+    }
+
     // MARK: Demo world
 
     struct Project {
@@ -94,7 +112,22 @@ enum UIRender {
         let model = AppModel(options: options)
         model.start()
 
-        let root = tmp.appendingPathComponent("shop-app").path
+        let project = makeDemoProject(model, root: tmp)
+
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            await body(model, project)
+            try? FileManager.default.removeItem(at: tmp)
+            exit(0)
+        }
+        app.run()
+        return 0
+    }
+
+    /// Demo repo under `root`, shown as ~/code/shop-app, plus four demo agents.
+    @discardableResult
+    static func makeDemoProject(_ model: AppModel, root base: URL) -> Project {
+        let root = base.appendingPathComponent("shop-app").path
         let project = Project(root: root,
                               cart: (root as NSString).appendingPathComponent("Sources/CartService.swift"),
                               theme: (root as NSString).appendingPathComponent("Sources/Theme.swift"))
@@ -116,15 +149,7 @@ enum UIRender {
             AgentProcess(pid: 42377, kind: .gemini, executable: "", cwd: root, isStopped: false,
                          startedAt: started.addingTimeInterval(-4 * 60), gitBranch: "main"),
         ])
-
-        Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.5))
-            await body(model, project)
-            try? FileManager.default.removeItem(at: tmp)
-            exit(0)
-        }
-        app.run()
-        return 0
+        return project
     }
 
     enum Script {
