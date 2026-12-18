@@ -24,11 +24,14 @@ enum Entry {
         Entry.model = model
         model.start()
         if CommandLine.arguments.contains("--demo-animate") {
+            // Demo agents from the first frame, before the process scanner shows real ones.
+            UIRender.makeDemoProject(model, root: URL(fileURLWithPath: "/tmp/vibeairbag-live-demo"))
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1.5))
                 await UIRender.animatedDemo(model)
             }
         } else if CommandLine.arguments.contains("--demo") {
+            UIRender.makeDemoProject(model, root: URL(fileURLWithPath: "/tmp/vibeairbag-live-demo"))
             // Scripted agents and events for screenshots; use with --data-dir and --preferred-port.
             Task { @MainActor in await UIRender.liveDemo(model) }
         }
