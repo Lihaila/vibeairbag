@@ -43,8 +43,7 @@ struct SnapshotRow: View {
                 Text(record.fileName).font(.system(.callout, design: .monospaced).weight(.medium)).lineLimit(1)
                 HStack(spacing: 5) {
                     AgentBadge(agent: record.agent, tint: .purple)
-                    Text(record.date, style: .relative).font(.caption2).foregroundStyle(.secondary)
-                    + Text(" ago").font(.caption2).foregroundStyle(.secondary)
+                    Text(record.date, format: .relative(presentation: .named)).font(.caption2).foregroundStyle(.secondary)
                 }
                 Text(displayPath((record.originalPath as NSString).deletingLastPathComponent))
                     .font(.system(.caption2, design: .monospaced)).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head)
@@ -67,7 +66,7 @@ struct SnapshotRow: View {
             }
             .controlSize(.small)
             .disabled(state == .working)
-            .help("Restore this version to \(displayPath(record.originalPath)). The current version is snapshotted first.")
+            .help(L("Restore this version to %@. The current version is snapshotted first.", displayPath(record.originalPath)))
         }
         .padding(8)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))

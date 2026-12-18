@@ -27,6 +27,8 @@ cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
 cp Scripts/vibe-airbag-hook.sh Scripts/vibe-airbag-mcp.py "$APP/Contents/Resources/"
 chmod 755 "$APP/Contents/MacOS/$APP_NAME" "$APP/Contents/Resources/"*.sh "$APP/Contents/Resources/"*.py
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# UI translations: en (keys), zh-Hans, ja, ko. Regenerate with tools/strings.py.
+cp -R Resources/Localizations/*.lproj "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -43,6 +45,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleVersion</key><string>${BUILD_NUMBER}</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array><string>en</string><string>zh-Hans</string><string>ja</string><string>ko</string></array>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>

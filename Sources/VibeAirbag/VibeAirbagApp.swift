@@ -23,7 +23,12 @@ enum Entry {
         let model = AppModel(options: options)
         Entry.model = model
         model.start()
-        if CommandLine.arguments.contains("--demo") {
+        if CommandLine.arguments.contains("--demo-animate") {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.5))
+                await UIRender.animatedDemo(model)
+            }
+        } else if CommandLine.arguments.contains("--demo") {
             // Scripted agents and events for screenshots; use with --data-dir and --preferred-port.
             Task { @MainActor in await UIRender.liveDemo(model) }
         }

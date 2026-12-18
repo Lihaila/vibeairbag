@@ -9,12 +9,12 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .overview: "Overview"
-        case .agents: "Agents"
-        case .locks: "File Locks"
-        case .activity: "Activity"
-        case .rewind: "Rewind"
-        case .integrations: "Integrations"
+        case .overview: L("Overview")
+        case .agents: L("Agents")
+        case .locks: L("File Locks")
+        case .activity: L("Activity")
+        case .rewind: L("Rewind")
+        case .integrations: L("Integrations")
         }
     }
 
@@ -68,6 +68,9 @@ struct MainWindowView: View {
             .frame(minWidth: 560, minHeight: 440)
         }
         .navigationTitle((selection ?? .overview).title)
+        .onReceive(NotificationCenter.default.publisher(for: .showPane)) { note in
+            if let item = note.object as? SidebarItem { withAnimation { selection = item } }
+        }
         .toolbar { MainToolbar() }
         .onAppear { AppPresence.windowOpened() }
         .onDisappear { AppPresence.windowClosed() }
@@ -133,16 +136,16 @@ struct StatusCapsule: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 3)
         .background((phase == .idle ? Color.green : phase.color).opacity(0.12), in: Capsule())
-        .help(model.engine.tripReason ?? phase.title)
+        .help(model.engine.tripReasonLocalized ?? phase.title)
     }
 }
 
 extension AirbagPhase {
     var title: String {
         switch self {
-        case .idle, .armed: "Armed"
-        case .queuing: "Queuing Conflict"
-        case .tripped: "Airbag Deployed"
+        case .idle, .armed: L("Armed")
+        case .queuing: L("Queuing Conflict")
+        case .tripped: L("Airbag Deployed")
         }
     }
 }
@@ -165,7 +168,7 @@ private struct SidebarFooter: View {
                     .font(.caption)
                     .foregroundStyle(model.keepAwake.isActive ? .green : .secondary)
                     .frame(width: 16)
-                Text(model.keepAwake.isActive ? "Keeping Mac awake" : "Sleep allowed")
+                Text(model.keepAwake.isActive ? L("Keeping Mac awake") : L("Sleep allowed"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -176,9 +179,9 @@ private struct SidebarFooter: View {
 
     private var serverText: String {
         switch model.serverState {
-        case .starting: "starting…"
+        case .starting: L("starting…")
         case .listening(let port): "127.0.0.1:\(String(port))"
-        case .failed: "server offline"
+        case .failed: L("server offline")
         }
     }
 }
@@ -283,15 +286,15 @@ private struct StatusHero: View {
         let engine = model.engine
         switch model.phase {
         case .tripped:
-            return (engine.tripReason ?? "Edit loop detected") + ". Every edit is blocked until you reset."
+            return L("%@. Every edit is blocked until you reset.", engine.tripReasonLocalized ?? L("Edit loop detected"))
         case .queuing:
             if let first = engine.queue.first {
-                let holder = engine.locks[first.path]?.agent ?? "another agent"
-                return "\(first.agent) is waiting for \(holder) to finish \((first.path as NSString).lastPathComponent)."
+                let holder = engine.locks[first.path]?.agent ?? L("another agent")
+                return L("%@ is waiting for %@ to finish %@.", first.agent, holder, (first.path as NSString).lastPathComponent)
             }
-            return "An agent is waiting for a file."
+            return L("An agent is waiting for a file.")
         case .idle, .armed:
-            return "File locks, APFS snapshots and the loop breaker are on. Agents take turns on each file."
+            return L("File locks, APFS snapshots and the loop breaker are on. Agents take turns on each file.")
         }
     }
 }
@@ -313,7 +316,7 @@ private struct MetricTile: View {
                     .font(.system(size: 30, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                Text(label)
+                Text(L(label))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -333,9 +336,9 @@ private struct PaneLabel: View {
 
     var body: some View {
         HStack {
-            Text(title).font(.headline)
+            Text(L(title)).font(.headline)
             Spacer()
-            Button(action, action: perform)
+            Button(L(action), action: perform)
                 .buttonStyle(.link)
                 .font(.callout)
         }
@@ -349,7 +352,7 @@ struct PaneEmpty: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: symbol).font(.title2).foregroundStyle(.tertiary)
-            Text(text).foregroundStyle(.secondary)
+            Text(L(text)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, minHeight: 90)
     }
@@ -368,7 +371,7 @@ private struct AgentLine: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text(agent.isStopped ? "Paused" : "Running")
+            Text(agent.isStopped ? L("Paused") : L("Running"))
                 .font(.caption)
                 .foregroundStyle(agent.isStopped ? .orange : .secondary)
         }
@@ -381,14 +384,14 @@ private struct ActivityLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(event.at, format: .dateTime.hour().minute().second())
+            Text(logTime(event.at))
                 .foregroundStyle(.tertiary)
                 .monospacedDigit()
             Text(event.kind.rawValue)
                 .fontWeight(.semibold)
                 .foregroundStyle(ActivityFeed.color(event.kind))
                 .frame(width: 58, alignment: .leading)
-            Text(event.kind == .trip ? (event.detail ?? "") : "\(event.agent)  \((event.file as NSString).lastPathComponent)")
+            Text(event.kind == .trip ? (event.detail ?? "") : event.kind == .reset ? "\(event.agent)  \(event.file)" : "\(event.agent)  \((event.file as NSString).lastPathComponent)")
                 .lineLimit(1)
                 .truncationMode(.middle)
         }
@@ -412,8 +415,8 @@ private struct ProtectedTools: View {
             .padding(.vertical, 6)
         } else {
             VStack(alignment: .leading, spacing: 10) {
-                row("Enforced", on.filter(\.isEnforced), tint: .green, symbol: "lock.shield")
-                row("Advisory", on.filter { !$0.isEnforced }, tint: .secondary, symbol: "hand.raised")
+                row(L("Enforced"), on.filter(\.isEnforced), tint: .green, symbol: "lock.shield")
+                row(L("Advisory"), on.filter { !$0.isEnforced }, tint: .secondary, symbol: "hand.raised")
             }
             .padding(.vertical, 6)
         }
@@ -423,7 +426,7 @@ private struct ProtectedTools: View {
     private func row(_ title: String, _ targets: [IntegrationTarget], tint: Color, symbol: String) -> some View {
         if !targets.isEmpty {
             HStack(spacing: 14) {
-                Label(title, systemImage: symbol)
+                Label(L(title), systemImage: symbol)
                     .foregroundStyle(tint)
                     .frame(width: 100, alignment: .leading)
                 ForEach(targets) { t in
@@ -480,7 +483,7 @@ private struct AgentsPane: View {
                         }
                         .width(70)
                         TableColumn("State") { agent in
-                            Text(agent.isStopped ? "Paused" : "Running")
+                            Text(agent.isStopped ? L("Paused") : L("Running"))
                                 .foregroundStyle(agent.isStopped ? .orange : .green)
                         }
                         .width(70)
@@ -491,7 +494,7 @@ private struct AgentsPane: View {
                                 } label: {
                                     Image(systemName: agent.isStopped ? "play.fill" : "pause.fill")
                                 }
-                                .help(agent.isStopped ? "Resume (SIGCONT)" : "Pause with all child processes (SIGSTOP)")
+                                .help(agent.isStopped ? L("Resume (SIGCONT)") : L("Pause with all child processes (SIGSTOP)"))
                                 Button {
                                     killTarget = agent
                                 } label: {
@@ -506,7 +509,7 @@ private struct AgentsPane: View {
                     .quietTable()
                     .contextMenu(forSelectionType: AgentProcess.ID.self) { ids in
                         if let agent = model.monitor.agents.first(where: { ids.contains($0.id) }) {
-                            Button(agent.isStopped ? "Resume" : "Pause") { act(agent.isStopped ? .resume : .pause, agent) }
+                            Button(agent.isStopped ? L("Resume") : L("Pause")) { act(agent.isStopped ? .resume : .pause, agent) }
                             if let cwd = agent.cwd {
                                 Button("Show Project in Finder") { NSWorkspace.shared.open(URL(fileURLWithPath: cwd)) }
                             }
@@ -517,14 +520,14 @@ private struct AgentsPane: View {
                 }
             }
         }
-        .confirmationDialog("Kill \(killTarget?.kind.rawValue ?? "agent")?", isPresented: Binding(
+        .confirmationDialog(L("Kill %@?", killTarget?.kind.rawValue ?? L("agent")), isPresented: Binding(
             get: { killTarget != nil }, set: { if !$0 { killTarget = nil } })) {
             Button("Kill", role: .destructive) {
                 if let target = killTarget { act(.kill, target) }
                 killTarget = nil
             }
         } message: {
-            Text("PID \(killTarget.map { String($0.pid) } ?? "") and all its child processes get SIGKILL. Unsaved work in that session is lost.")
+            Text(L("PID %@ and all its child processes get SIGKILL. Unsaved work in that session is lost.", killTarget.map { String($0.pid) } ?? ""))
         }
     }
 
@@ -543,7 +546,7 @@ private struct LocksPane: View {
             VSplitView {
                 VStack(alignment: .leading, spacing: 0) {
                     PaneHeader(title: "Held", count: model.engine.locks.count,
-                               note: "Locks release themselves after \(Int(model.engine.lockTTL)) s.")
+                               note: L("Locks release themselves after %@ s.", String(Int(model.engine.lockTTL))))
                     Table(model.engine.sortedLocks) {
                         TableColumn("File") { lock in
                             Label((lock.path as NSString).lastPathComponent, systemImage: "lock.fill")
@@ -569,7 +572,7 @@ private struct LocksPane: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     PaneHeader(title: "Waiting", count: model.engine.queue.count,
-                               note: model.engine.conflictsBlocked == 1 ? "1 conflict blocked since launch." : "\(model.engine.conflictsBlocked) conflicts blocked since launch.")
+                               note: model.engine.conflictsBlocked == 1 ? L("1 conflict blocked since launch.") : L("%@ conflicts blocked since launch.", String(model.engine.conflictsBlocked)))
                     Table(model.engine.queue) {
                         TableColumn("Agent") { q in AgentBadge(agent: q.agent, tint: .orange) }
                             .width(min: 140, ideal: 180)
@@ -596,7 +599,7 @@ private struct PaneHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.headline)
+            Text(L(title)).font(.headline)
             Text("\(count)").font(.headline).foregroundStyle(.secondary).monospacedDigit()
             Spacer()
             Text(note).font(.caption).foregroundStyle(.secondary)
@@ -622,7 +625,7 @@ private struct ActivityPane: View {
     var body: some View {
         Table(rows) {
             TableColumn("Time") { e in
-                Text(e.at, format: .dateTime.hour().minute().second()).monospacedDigit().foregroundStyle(.secondary)
+                Text(logTime(e.at)).monospacedDigit().foregroundStyle(.secondary)
             }
             .width(80)
             TableColumn("Event") { e in
@@ -691,7 +694,7 @@ private struct RewindPane: View {
             }
             .width(110)
             TableColumn("") { r in
-                Button(restored == r.id ? "Restored" : "Rewind") { confirm = r }
+                Button(restored == r.id ? L("Restored") : L("Rewind")) { confirm = r }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .disabled(restored == r.id)
@@ -701,7 +704,7 @@ private struct RewindPane: View {
         .quietTable()
         .contextMenu(forSelectionType: SnapshotRecord.ID.self) { ids in
             if let r = model.snapshots.records.first(where: { ids.contains($0.id) }) {
-                Button("Rewind \(r.fileName)…") { confirm = r }
+                Button(L("Rewind %@…", r.fileName)) { confirm = r }
                 Button("Show Snapshot in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: r.snapshotPath)]) }
                 Button("Show Original in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: r.originalPath)]) }
             }
@@ -717,7 +720,7 @@ private struct RewindPane: View {
                 .help("Open the snapshots folder in Finder")
             }
         }
-        .confirmationDialog("Rewind \(confirm?.fileName ?? "")?", isPresented: Binding(
+        .confirmationDialog(L("Rewind %@?", confirm?.fileName ?? ""), isPresented: Binding(
             get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
             Button("Rewind") {
                 guard let r = confirm else { return }
@@ -731,7 +734,7 @@ private struct RewindPane: View {
                 }
             }
         } message: {
-            Text("The file goes back to the version from before \(confirm?.agent ?? "the agent")'s edit. The current version is snapshotted first, so this can be undone.")
+            Text(L("The file goes back to the version from before %@ edited it. The current version is snapshotted first, so this can be undone.", confirm?.agent ?? L("the agent")))
         }
     }
 }
@@ -767,7 +770,7 @@ private struct IntegrationsPane: View {
                     .textSelection(.enabled)
                 HStack {
                     Spacer()
-                    Button(copied ? "Copied" : "Copy Safety Prompt") {
+                    Button(copied ? L("Copied") : L("Copy Safety Prompt")) {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(Airbag.safetyPrompt, forType: .string)
                         copied = true
@@ -838,17 +841,23 @@ struct SettingsView: View {
         @Bindable var model = model
         Form {
             Section("General") {
+                Picker("Language", selection: Binding(
+                    get: { AppLanguage.current },
+                    set: { $0.applyAndRelaunch() })) {
+                    ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
+                }
+                .help("VibeAirbag restarts to switch language")
                 Toggle("Keep the Mac awake while AI agents are running", isOn: $model.autoKeepAwake)
                 LabeledContent("Loop breaker") {
                     Text("Trips on 3 reverts in 5 min, 6 edits with no change, or more than 40 edits per minute on one file")
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.trailing)
                 }
-                LabeledContent("Lock auto-release", value: "\(Int(model.options.lockTTL)) seconds")
+                LabeledContent("Lock auto-release", value: L("%@ seconds", String(Int(model.options.lockTTL))))
             }
             Section("Lock Server") {
                 LabeledContent("Address") {
-                    Text(model.boundPort.map { "127.0.0.1:\(String($0))" } ?? "offline")
+                    Text(model.boundPort.map { "127.0.0.1:\(String($0))" } ?? L("offline"))
                         .font(.system(.body, design: .monospaced))
                         .textSelection(.enabled)
                 }
@@ -892,3 +901,20 @@ private extension View {
         self.alternatingRowBackgrounds(.disabled)
     }
 }
+
+extension Notification.Name {
+    /// object: SidebarItem. Lets the scripted demo switch panes like a person would.
+    static let showPane = Notification.Name("VibeAirbagShowPane")
+}
+
+/// Log timestamps stay HH:mm:ss in every language, like a terminal.
+func logTime(_ date: Date) -> String {
+    logTimeFormatter.string(from: date)
+}
+
+private let logTimeFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "HH:mm:ss"
+    return f
+}()

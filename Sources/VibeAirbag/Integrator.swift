@@ -23,9 +23,9 @@ enum IntegrationTarget: String, CaseIterable, Identifiable, Sendable {
 
     var method: String {
         switch self {
-        case .claudeCode, .qwenCode, .qoder, .devin: "PreToolUse / PostToolUse hooks"
-        case .codexCLI: "MCP server (config.toml)"
-        default: "MCP server"
+        case .claudeCode, .qwenCode, .qoder, .devin: L("PreToolUse / PostToolUse hooks")
+        case .codexCLI: L("MCP server (config.toml)")
+        default: L("MCP server")
         }
     }
 
@@ -329,7 +329,7 @@ enum IntegrationError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unparsable(let path): "\(displayPath(path)) is not plain JSON (comments?). Left untouched."
+        case .unparsable(let path): L("%@ is not plain JSON (comments?). Left untouched.", displayPath(path))
         }
     }
 }

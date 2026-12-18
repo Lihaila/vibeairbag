@@ -18,7 +18,21 @@ struct LoopDetector {
     struct Verdict: Equatable {
         enum Kind: Equatable { case oscillation, tugOfWar, stall, rate }
         let kind: Kind
+        /// English, for the HTTP API and the agents.
         let reason: String
+        var file = ""
+        var count = 0
+        var agents: [String] = []
+
+        /// The same reason in the app's language, for the UI and notifications.
+        var localized: String {
+            switch kind {
+            case .oscillation: L("Edit loop on %@: it went back to an earlier version %@ times", file, String(count))
+            case .tugOfWar: L("Tug-of-war on %@: %@ keep reverting each other (%@ reverts)", file, agents.joined(separator: " & "), String(count))
+            case .stall: L("No progress on %@: %@ edit attempts in a row left it unchanged", file, String(count))
+            case .rate: L("Runaway edits on %@: %@ edit requests in 60s", file, String(count))
+            }
+        }
     }
 
     var revisitLimit = 3
@@ -43,7 +57,8 @@ struct LoopDetector {
         stamps.append(now)
         requests[path] = stamps
         guard stamps.count > rateLimit else { return nil }
-        return Verdict(kind: .rate, reason: "Runaway edits on \(Self.name(path)): \(stamps.count) edit requests in 60s")
+        return Verdict(kind: .rate, reason: "Runaway edits on \(Self.name(path)): \(stamps.count) edit requests in 60s",
+                       file: Self.name(path), count: stamps.count)
     }
 
     /// Called when a lock is granted, with a hash of the file's content at that moment.
@@ -60,7 +75,8 @@ struct LoopDetector {
             stalls[path] = count
             if count >= stallLimit {
                 return Verdict(kind: .stall,
-                               reason: "No progress on \(Self.name(path)): \(count) edit attempts in a row left it unchanged")
+                               reason: "No progress on \(Self.name(path)): \(count) edit attempts in a row left it unchanged",
+                               file: Self.name(path), count: count)
             }
             return nil
         }
@@ -79,10 +95,12 @@ struct LoopDetector {
         if agents.count > 1 {
             let list = agents.sorted().joined(separator: " and ")
             return Verdict(kind: .tugOfWar,
-                           reason: "Tug-of-war on \(Self.name(path)): \(list) keep reverting each other (\(events.count) reverts)")
+                           reason: "Tug-of-war on \(Self.name(path)): \(list) keep reverting each other (\(events.count) reverts)",
+                           file: Self.name(path), count: events.count, agents: agents.sorted())
         }
         return Verdict(kind: .oscillation,
-                       reason: "Edit loop on \(Self.name(path)): it went back to an earlier version \(events.count) times")
+                       reason: "Edit loop on \(Self.name(path)): it went back to an earlier version \(events.count) times",
+                       file: Self.name(path), count: events.count)
     }
 
     mutating func reset() {

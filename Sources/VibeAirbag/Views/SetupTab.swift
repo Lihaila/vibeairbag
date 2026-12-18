@@ -12,7 +12,7 @@ struct SetupTab: View {
                 ForEach(IntegrationTarget.allCases) { IntegrationRow(target: $0) }
             }
             if let backup = model.integrator.lastBackup {
-                Text("Backup saved: \(displayPath(backup))")
+                Text(L("Backup saved: %@", displayPath(backup)))
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
             }
 
@@ -27,10 +27,10 @@ struct SetupTab: View {
                 if case .failed(let msg) = model.serverState {
                     Text(msg).font(.caption).foregroundStyle(.red)
                 } else if let port = model.boundPort, port != LaunchOptions.defaultPort {
-                    Text("49152 is taken by another process (often macOS's rapportd), so \(String(port)) is used. Hooks and the MCP server find it automatically.")
+                    Text(L("49152 is taken by another process (often macOS's rapportd), so %@ is used. Hooks and the MCP server find it automatically.", String(port)))
                         .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
-                Text("Hook: \(displayPath(model.scripts.hook.path))")
+                Text(L("Hook: %@", displayPath(model.scripts.hook.path)))
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 if let error = model.scripts.error {
                     Text(error).font(.caption2).foregroundStyle(.red)
@@ -50,7 +50,7 @@ struct SetupTab: View {
                     copied = false
                 }
             } label: {
-                Label(copied ? "Copied!" : "Copy Global Safety Prompt",
+                Label(copied ? L("Copied!") : L("Copy Global Safety Prompt"),
                       systemImage: copied ? "checkmark" : "doc.on.clipboard")
                     .frame(maxWidth: .infinity)
             }
@@ -62,9 +62,9 @@ struct SetupTab: View {
 
     private var serverLabel: String {
         switch model.serverState {
-        case .starting: "starting"
-        case .listening: "listening"
-        case .failed: "offline"
+        case .starting: L("starting")
+        case .listening: L("listening")
+        case .failed: L("offline")
         }
     }
 }

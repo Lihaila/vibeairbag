@@ -22,7 +22,7 @@ struct MenuContentView: View {
         VStack(spacing: 0) {
             header
             Picker("", selection: $tab) {
-                ForEach(PopoverTab.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(PopoverTab.allCases) { Text(L($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -87,7 +87,7 @@ struct MenuContentView: View {
 
     private var footer: some View {
         HStack(spacing: 6) {
-            Text("v\(Airbag.version) · 100% local · no telemetry")
+            Text(L("v%@ · 100%% local · no telemetry", Airbag.version))
                 .font(.system(.caption2, design: .monospaced))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -113,8 +113,8 @@ struct MenuContentView: View {
 
     private var serverText: String {
         switch model.serverState {
-        case .starting: "Starting server…"
-        case .listening(let port): "127.0.0.1:\(String(port)) · listening"
+        case .starting: L("Starting server…")
+        case .listening(let port): L("127.0.0.1:%@ · listening", String(port))
         case .failed(let msg): msg
         }
     }
@@ -145,7 +145,7 @@ struct Pill: View {
     var body: some View {
         HStack(spacing: 3) {
             if let systemImage { Image(systemName: systemImage) }
-            Text(text)
+            Text(L(text))
         }
         .font(.caption2.weight(.semibold))
         .padding(.horizontal, 7)
@@ -160,7 +160,7 @@ struct SectionHeader: View {
     var trailing: String?
     var body: some View {
         HStack {
-            Text(title.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            Text(L(title).uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
             Spacer()
             if let trailing { Text(trailing).font(.caption2).foregroundStyle(.secondary) }
         }
@@ -171,7 +171,7 @@ struct SectionHeader: View {
 struct EmptyRow: View {
     let text: String
     var body: some View {
-        Text(text)
+        Text(L(text))
             .font(.caption)
             .foregroundStyle(.tertiary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -207,7 +207,7 @@ struct PortChip: View {
         } label: {
             HStack(spacing: 4) {
                 ServerDot(state: model.serverState)
-                Text(copied ? "curl copied" : "127.0.0.1:\(String(port))")
+                Text(copied ? L("curl copied") : "127.0.0.1:\(String(port))")
                     .font(.system(.caption, design: .monospaced))
             }
             .padding(.horizontal, 8)

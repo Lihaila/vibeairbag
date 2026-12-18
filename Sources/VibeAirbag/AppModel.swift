@@ -47,7 +47,7 @@ final class AppModel {
 
     func start() {
         engine.onTrip = { [weak self] _, reason in
-            self?.notifier.post(title: "Airbag Deployed", body: reason + ". Review, then Reset Airbag.")
+            self?.notifier.post(title: L("Airbag Deployed"), body: L("%@. Review it, then press Reset Airbag.", reason))
         }
         engine.onEvent = { [weak self] kind, agent, path, detail in
             self?.activity.add(kind, agent: agent, file: path, detail: detail)
@@ -113,10 +113,10 @@ final class AppModel {
     func rewind(_ record: SnapshotRecord) async -> Bool {
         do {
             try await snapshots.rewind(record)
-            activity.add(.rewind, agent: "you", file: record.originalPath, detail: "to version from \(record.agent)")
+            activity.add(.rewind, agent: L("you"), file: record.originalPath, detail: L("to the version before %@", record.agent))
             return true
         } catch {
-            notifier.post(title: "Rewind failed", body: error.localizedDescription)
+            notifier.post(title: L("Rewind failed"), body: error.localizedDescription)
             return false
         }
     }
@@ -180,7 +180,7 @@ final class AppModel {
                                    "message": "Airbag Deployed: \(verdict.reason). Stop editing and ask the user to review; they must press Reset Airbag."])
             }
             let snapshot = await snapshots.capture(path: path, agent: agent)
-            if let snapshot { activity.add(.snapshot, agent: agent, file: path, detail: snapshot.isClone ? "APFS clone" : "copy") }
+            if let snapshot { activity.add(.snapshot, agent: agent, file: path, detail: snapshot.isClone ? L("APFS clone") : L("copy")) }
             var body: [String: Any] = [
                 "status": "GRANTED", "file": path, "agent": agent,
                 "waited_ms": Int(waited * 1000), "reentrant": reentrant,

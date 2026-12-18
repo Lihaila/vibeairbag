@@ -59,6 +59,10 @@ final class AirbagEngine {
 
     @ObservationIgnored private var detector = LoopDetector()
     private(set) var tripKind: LoopDetector.Verdict.Kind?
+    private(set) var tripVerdict: LoopDetector.Verdict?
+
+    /// Trip reason in the app's language (the English one goes to the API).
+    var tripReasonLocalized: String? { tripVerdict?.localized ?? tripReason }
     /// Tickets whose HTTP client disconnected before we got to queue them.
     @ObservationIgnored private var abandonedTickets: [UUID: Date] = [:]
     @ObservationIgnored var onTrip: ((_ path: String, _ reason: String) -> Void)?
@@ -96,7 +100,7 @@ final class AirbagEngine {
         if let held = locks[path], !Self.owns(held, agent: agent, session: session) {
             conflictsBlocked += 1
             Log.info("CONFLICT \(agent) queued on \(path) (held by \(held.agent))")
-            onEvent?(.queue, agent, path, "held by \(held.agent)")
+            onEvent?(.queue, agent, path, L("held by %@", held.agent))
             let request = QueuedRequest(id: ticket, path: path, agent: agent, session: session, since: Date())
             let outcome = await withCheckedContinuation { (cont: CheckedContinuation<AcquireOutcome, Never>) in
                 waiters[path, default: []].append(Waiter(request: request, continuation: cont))
@@ -146,9 +150,10 @@ final class AirbagEngine {
         trippedFile = nil
         trippedAt = nil
         tripKind = nil
+        tripVerdict = nil
         detector.reset()
         Log.info("RESET airbag re-armed")
-        onEvent?(.reset, "you", "airbag re-armed", nil)
+        onEvent?(.reset, L("you"), L("airbag re-armed"), nil)
     }
 
     /// Releases locks whose holder never released them (crashed agent, denied tool call...).
@@ -157,7 +162,7 @@ final class AirbagEngine {
             locks[lock.path] = nil
             locksExpired += 1
             Log.info("EXPIRE \(lock.agent) \(lock.path) after \(Int(lockTTL))s")
-            onEvent?(.expire, lock.agent, lock.path, "not released in \(Int(lockTTL))s")
+            onEvent?(.expire, lock.agent, lock.path, L("not released in %@ s", String(Int(lockTTL))))
             handOff(path: lock.path)
         }
         detector.prune(now: now)
@@ -205,15 +210,16 @@ final class AirbagEngine {
         trippedFile = path
         trippedAt = Date()
         tripKind = verdict.kind
+        tripVerdict = verdict
         tripReason = verdict.reason
         Log.info("TRIPPED \(verdict.reason)")
-        onEvent?(.trip, "airbag", path, verdict.reason)
+        onEvent?(.trip, "airbag", path, verdict.localized)
         // Everyone still queued is told to stop as well.
         let pending = waiters.values.flatMap { $0 }
         waiters.removeAll()
         for waiter in pending {
             waiter.continuation.resume(returning: .tripped(reason: tripReason!))
         }
-        onTrip?(path, verdict.reason)
+        onTrip?(path, verdict.localized)
     }
 }

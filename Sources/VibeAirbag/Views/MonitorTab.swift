@@ -17,7 +17,7 @@ struct MonitorTab: View {
             }
 
             HStack(spacing: 8) {
-                Pill(text: model.keepAwake.isActive ? "Keep Awake: On" : "Keep Awake: Off",
+                Pill(text: model.keepAwake.isActive ? L("Keep Awake: On") : L("Keep Awake: Off"),
                      systemImage: model.keepAwake.isActive ? "cup.and.saucer.fill" : "moon.zzz",
                      tint: model.keepAwake.isActive ? .green : .secondary)
                     .help("Prevents idle sleep while at least one AI agent is running")
@@ -39,7 +39,7 @@ struct MonitorTab: View {
                 }
             }
 
-            SectionHeader(title: "File locks", trailing: "\(model.engine.locks.count) held · \(model.engine.queue.count) waiting")
+            SectionHeader(title: "File locks", trailing: L("%@ held · %@ waiting", String(model.engine.locks.count), String(model.engine.queue.count)))
             if model.engine.locks.isEmpty && model.engine.queue.isEmpty {
                 EmptyRow(text: "No files locked")
             } else {
@@ -95,26 +95,22 @@ struct AirbagBanner: View {
     }
 
     private var title: String {
-        switch model.phase {
-        case .idle, .armed: "Armed"
-        case .queuing: "Queuing Conflict"
-        case .tripped: "Airbag Deployed"
-        }
+        model.phase.title
     }
 
     private var subtitle: String {
         let engine = model.engine
         switch model.phase {
         case .tripped:
-            return (engine.tripReason ?? "Loop detected") + ". All edits are blocked until you reset."
+            return L("%@. Every edit is blocked until you reset.", engine.tripReasonLocalized ?? L("Edit loop detected"))
         case .queuing:
             if let first = engine.queue.first {
-                let holder = engine.locks[first.path]?.agent ?? "another agent"
-                return "\(first.agent) is waiting for \(holder) to finish \((first.path as NSString).lastPathComponent)"
+                let holder = engine.locks[first.path]?.agent ?? L("another agent")
+                return L("%@ is waiting for %@ to finish %@.", first.agent, holder, (first.path as NSString).lastPathComponent)
             }
-            return "An agent is waiting for a file lock"
+            return L("An agent is waiting for a file.")
         case .idle, .armed:
-            return "File locks, APFS snapshots and the loop breaker are on. It trips when edits keep undoing each other."
+            return L("File locks, APFS snapshots and the loop breaker are on. It trips when edits keep undoing each other.")
         }
     }
 }
@@ -130,7 +126,7 @@ struct Stat: View {
                 .font(.system(.title2, design: .monospaced).weight(.semibold))
                 .foregroundStyle(tint)
                 .contentTransition(.numericText())
-            Text(label).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            Text(L(label)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -167,7 +163,7 @@ struct AgentRow: View {
                 .font(.system(.caption, design: .monospaced))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-                Text("pid \(String(agent.pid))" + (agent.startedAt.map { " · up \(Self.uptime(from: $0, to: now))" } ?? ""))
+                Text(agent.startedAt.map { L("pid %@ · up %@", String(agent.pid), Self.uptime(from: $0, to: now)) } ?? L("pid %@", String(agent.pid)))
                     .font(.system(.caption2, design: .monospaced))
                     .foregroundStyle(.tertiary)
             }
@@ -213,7 +209,7 @@ struct AgentRow: View {
             Image(systemName: symbol).foregroundStyle(tint).frame(width: 18, height: 18)
         }
         .buttonStyle(.borderless)
-        .help(help)
+        .help(L(help))
     }
 }
 
@@ -243,7 +239,7 @@ struct LockRow: View {
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 3) {
                 AgentBadge(agent: lock.agent, tint: .blue)
-                Text("auto-release \(Int(remaining.rounded(.up)))s")
+                Text(L("auto-release %@ s", String(Int(remaining.rounded(.up)))))
                     .font(.system(.caption2, design: .monospaced))
                     .foregroundStyle(.secondary)
             }
@@ -262,7 +258,7 @@ struct QueueRow: View {
             Image(systemName: "hourglass").foregroundStyle(.orange).frame(width: 18)
             VStack(alignment: .leading, spacing: 3) {
                 AgentBadge(agent: request.agent, tint: .orange)
-                Text("waiting for \((request.path as NSString).lastPathComponent)")
+                Text(L("waiting for %@", (request.path as NSString).lastPathComponent))
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -294,7 +290,7 @@ struct ActivityFeed: View {
             HStack {
                 Text("LIVE ACTIVITY").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer()
-                Button(copied ? "Copied" : "Copy log") {
+                Button(copied ? L("Copied") : L("Copy log")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(model.activity.plainText, forType: .string)
                     copied = true

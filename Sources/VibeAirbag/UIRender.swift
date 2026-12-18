@@ -94,6 +94,46 @@ enum UIRender {
         }
     }
 
+    /// A paced version of the demo for recording the real window (`--demo-animate`): every
+    /// step happens in the live app, with pauses long enough to read.
+    static func animatedDemo(_ model: AppModel) async {
+        func pane(_ item: SidebarItem) { NotificationCenter.default.post(name: .showPane, object: item) }
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        let p = makeDemoProject(model, root: URL(fileURLWithPath: "/tmp/vibeairbag-live-demo"))
+        pane(.overview)
+        await wait(3.0)
+        // Claude Code takes the file (snapshot first), Qwen Code asks for the same one and waits.
+        _ = await model.handle(Script.req("acquire", agent: "claude-code:7f3a", file: p.cart), ConnectionContext())
+        await wait(2.0)
+        Task { _ = await model.handle(Script.req("acquire", agent: "qwen-code:5ad7", file: p.cart), ConnectionContext()) }
+        await wait(2.5)
+        pane(.locks)
+        await wait(4.0)
+        // Claude finishes; Qwen goes next.
+        try? Data("// checkout v2 (claude)\n".utf8).write(to: URL(fileURLWithPath: p.cart))
+        _ = await model.handle(Script.req("release", agent: "claude-code:7f3a", file: p.cart), ConnectionContext())
+        await wait(2.5)
+        _ = await model.handle(Script.req("release", agent: "qwen-code:5ad7", file: p.cart), ConnectionContext())
+        pane(.overview)
+        await wait(1.5)
+        // Codex and Gemini fight over Theme.swift until the airbag deploys.
+        for i in 0..<8 {
+            let agent = i % 2 == 0 ? "codex:91c2" : "gemini-cli:44b0"
+            let r = await model.handle(Script.req("acquire", agent: agent, file: p.theme), ConnectionContext())
+            guard r.status == 200 else { break }
+            try? Data((i % 2 == 0 ? "let theme = .dark\n" : "let theme = .light\n").utf8).write(to: URL(fileURLWithPath: p.theme))
+            _ = await model.handle(Script.req("release", agent: agent, file: p.theme), ConnectionContext())
+            await wait(0.7)
+        }
+        await wait(4.0)
+        pane(.rewind)
+        await wait(3.5)
+        pane(.overview)
+        await wait(1.0)
+        model.resetAirbag()
+        await wait(3.0)
+    }
+
     // MARK: Demo world
 
     struct Project {
